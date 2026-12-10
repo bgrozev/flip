@@ -18,7 +18,7 @@ export type ModeId = 'pattern' | 'swoop' | 'flocking';
  */
 export const FEATURE_IDS = [
   'manoeuvre', 'courses', 'presets', 'export', 'patternLegCount', 'manualWind',
-  'pointTooltips', 'headingField'
+  'pointTooltips', 'headingField', 'alignFinal'
 ] as const;
 export type FeatureId = typeof FEATURE_IDS[number];
 
@@ -66,7 +66,10 @@ export const MODES: readonly Mode[] = [
     // No 'patternLegCount': NONE/1/2/3 is a swooper's control. A regular
     // jumper always flies the full downwind-base-final, so this mode fixes
     // the pattern at three legs (App) instead of offering the choice.
-    features: ['presets']
+    // 'alignFinal' only here: a standard final is flown to stay on the
+    // landing direction. In swoop the pattern's last leg is the setup for
+    // the turn, which is planned in still air — crabbing it is not wanted.
+    features: ['presets', 'alignFinal']
   },
   {
     id: 'swoop',

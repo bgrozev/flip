@@ -49,6 +49,8 @@ interface MapComponentProps {
   onZoomChange?: (zoom: number) => void;
   pathA: FlightPath;
   pathB: FlightPath;
+  /** Still-air path at the headings flown (crab angles); defaults to pathA. */
+  pathFlown?: FlightPath;
   settings: Settings;
   /** Point hover tooltips exist at all (nerd mode's `pointTooltips`). */
   pointTooltips?: boolean;
@@ -115,6 +117,7 @@ function MapComponent({
   onZoomChange,
   pathA,
   pathB,
+  pathFlown,
   settings,
   pointTooltips = false,
   courses = [],
@@ -156,6 +159,7 @@ function MapComponent({
         <FlightPathsLayer
           pathA={pathA}
           pathB={pathB}
+          pathFlown={pathFlown}
           showPreWind={showPreWind}
           showPoms={showPoms}
           showPomAltitudes={showPomAltitudes}

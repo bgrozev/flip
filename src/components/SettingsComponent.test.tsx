@@ -5,16 +5,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppStateProvider } from '../hooks/useAppState';
 import { DEFAULT_SETTINGS } from '../core/model';
+import { FeatureId, getMode } from '../modes';
 import { Settings } from '../types';
 
 import SettingsComponent from './SettingsComponent';
 
-function renderSettings(overrides: Partial<Settings> = {}) {
+const ALIGN_FINAL = 'Keep final aligned with landing direction';
+
+function renderSettings(overrides: Partial<Settings> = {}, features?: readonly FeatureId[]) {
   const setSettings = vi.fn();
 
   render(
     <AppStateProvider>
-      <SettingsComponent settings={{ ...DEFAULT_SETTINGS, ...overrides }} setSettings={setSettings} />
+      <SettingsComponent
+        settings={{ ...DEFAULT_SETTINGS, ...overrides }}
+        setSettings={setSettings}
+        features={features}
+      />
     </AppStateProvider>
   );
 
@@ -70,14 +77,26 @@ describe('SettingsComponent nerd gating', () => {
     }
   });
 
-  it('drops a section whose every row is nerd-only', () => {
-    // Pattern is entirely nerd-gated; with nerd off it must not leave a
-    // bare header and divider behind.
-    renderSettings({ nerd: false });
+  it('drops a section whose every row is hidden', () => {
+    // Outside Standard Pattern the Pattern section is entirely nerd-gated;
+    // with nerd off it must not leave a bare header and divider behind.
+    renderSettings({ nerd: false }, getMode('swoop').features);
     expect(screen.queryByText('Pattern')).toBeNull();
 
-    renderSettings({ nerd: true });
+    renderSettings({ nerd: true }, getMode('swoop').features);
     expect(screen.getByText('Pattern')).toBeTruthy();
+  });
+
+  it('offers the aligned final only in Standard Pattern', () => {
+    renderSettings({ nerd: false }, getMode('pattern').features);
+    expect(screen.getByText('Pattern')).toBeTruthy();
+    expect(screen.getByText(ALIGN_FINAL)).toBeTruthy();
+    expect(screen.queryByText('Straighten legs')).toBeNull();
+  });
+
+  it('hides the aligned final in High Performance Landing, even for nerds', () => {
+    renderSettings({ nerd: true }, getMode('swoop').features);
+    expect(screen.queryByText(ALIGN_FINAL)).toBeNull();
   });
 
   it('keeps the everyday rows in both states', () => {

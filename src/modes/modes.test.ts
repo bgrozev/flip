@@ -188,3 +188,10 @@ describe('applyModeDefaults', () => {
     expect(input).toEqual(DEFAULT_SETTINGS);
   });
 });
+
+describe('aligned final', () => {
+  it('belongs to Standard Pattern only — a swoop setup leg is not crabbed', () => {
+    expect(MODES.filter(m => m.features.includes('alignFinal')).map(m => m.id))
+      .toEqual(['pattern']);
+  });
+});

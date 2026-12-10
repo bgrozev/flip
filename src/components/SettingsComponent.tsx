@@ -16,6 +16,7 @@ import React from 'react';
 
 import { MapProvider, Settings } from '../types';
 import { OPEN_METEO_MODELS } from '../core/wind';
+import { FeatureId } from '../modes';
 import { SectionHeading } from './PanelSection';
 import {
   ALTITUDE_UNIT_OPTIONS,
@@ -40,6 +41,8 @@ interface CheckboxOption {
   tooltip: string;
   /** Only offered under nerd mode; forced to its everyday value otherwise. */
   nerd?: boolean;
+  /** Only offered in modes with this feature; it has no effect elsewhere. */
+  feature?: FeatureId;
 }
 
 interface SettingsGroup {
@@ -137,6 +140,13 @@ const settingsGroups: SettingsGroup[] = [
     title: 'Pattern',
     options: [
       {
+        key: 'alignFinal',
+        feature: 'alignFinal',
+        label: 'Keep final aligned with landing direction',
+        tooltip:
+          'Crab into the crosswind on final so the ground track stays on the set landing direction. Off, the final is flown on the landing heading and drifts with the wind.'
+      },
+      {
         key: 'correctPatternHeading',
         label: 'Correct heading for rectangular turn',
         tooltip:
@@ -157,6 +167,8 @@ const settingsGroups: SettingsGroup[] = [
 interface SettingsComponentProps {
   settings: Settings;
   setSettings: (settings: Settings) => void;
+  /** The active mode's features; omitted, every feature-gated row shows. */
+  features?: readonly FeatureId[];
 }
 
 function SettingRow({
@@ -191,7 +203,8 @@ function SettingRow({
 
 export default function SettingsComponent({
   settings,
-  setSettings
+  setSettings,
+  features
 }: SettingsComponentProps) {
   const handleCheckboxChange = (key: keyof Settings) => {
     setSettings({ ...settings, [key]: !settings[key] });
@@ -207,7 +220,9 @@ export default function SettingsComponent({
   // Nerd rows are dropped entirely, not disabled: the point of the mode is
   // a shorter panel. Their effect is suppressed separately (applyNerdGate).
   const visible = (options: CheckboxOption[]) =>
-    options.filter(o => !o.nerd || settings.nerd);
+    options.filter(o =>
+      (!o.nerd || settings.nerd) && (!o.feature || !features || features.includes(o.feature))
+    );
 
   // The Map and Wind groups also carry nerd-only dropdowns below their
   // rows, so a group is empty only when both are gone — otherwise Pattern

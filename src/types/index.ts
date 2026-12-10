@@ -166,6 +166,11 @@ export interface Settings {
   interpolateWind: boolean;
   correctPatternHeading: boolean;
   straightenLegs: boolean;
+  /**
+   * Crab the pattern's final leg into the wind so its ground track stays on
+   * the set landing direction instead of drifting with the crosswind.
+   */
+  alignFinal: boolean;
   useDzGroundWind: boolean;
   /** Which winds-aloft source to use: 'forecast' (OpenMeteo) or 'sounding'. */
   windAloftSource: 'forecast' | 'sounding';

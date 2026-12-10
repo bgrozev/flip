@@ -466,7 +466,8 @@ function DashboardContent() {
     correctPatternHeading:
       modeSettings.correctPatternHeading && manoeuvreConfig.type !== 'parameters',
     interpolateWind: modeSettings.interpolateWind,
-    straightenLegsEnabled: modeSettings.straightenLegs
+    straightenLegsEnabled: modeSettings.straightenLegs,
+    alignFinalEnabled: modeSettings.alignFinal && hasFeature(mode, 'alignFinal')
   });
 
   const flocking = useFlockingPath({
@@ -981,7 +982,13 @@ function DashboardContent() {
       />
     );
   } else if (activePanel === 'settings') {
-    p = <SettingsComponent settings={settings} setSettings={setSettings} />;
+    p = (
+      <SettingsComponent
+        settings={settings}
+        setSettings={setSettings}
+        features={mode.features}
+      />
+    );
   }
 
   let sidebar: React.ReactNode;
@@ -1129,6 +1136,7 @@ function DashboardContent() {
       onZoomChange={modeZoom.recordZoom}
       pathA={paths.ideal}
       pathB={paths.display}
+      pathFlown={paths.flown}
       settings={modeSettings}
       pointTooltips={hasFeature(mode, 'pointTooltips')}
       layers={mode.mapLayers}

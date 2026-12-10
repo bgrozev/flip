@@ -217,6 +217,117 @@ export function addWind(
 }
 
 /**
+ * Crab the pattern's final leg into the wind so that, once `addWind` is
+ * applied, its GROUND TRACK lies along the set heading instead of drifting
+ * with the crosswind.
+ *
+ * The input is a still-air path (the output of `reposition`); the output is
+ * too, but with the final leg flown on whatever heading cancels the
+ * crosswind at each altitude. Per segment that is a rotation of the air
+ * vector by the crab angle asin(crosswind / airspeed): airspeed is kept, the
+ * ground track along the leg gets shorter by the cosine (plus whatever the
+ * head/tailwind does, which `addWind` handles as before). The angle varies
+ * with altitude when the wind does, so the leg is rebuilt segment by
+ * segment rather than rotated as a whole, and every earlier point (the rest
+ * of the pattern) is translated to stay attached to it.
+ *
+ * Only the pattern's final leg is touched: from the first pattern point up
+ * to the next POM. The manoeuvre, if any, is left alone. Where the crosswind
+ * exceeds the airspeed the crab saturates at 90 degrees and the ground track
+ * drifts by the remainder.
+ */
+export function alignFinal(
+  points: FlightPath,
+  wind: WindProfile,
+  interpolate?: boolean
+): FlightPath {
+  const first = points.findIndex(p => p.properties.phase === 'pattern');
+
+  if (first === -1 || first >= points.length - 1) {
+    return points;
+  }
+
+  let end = first + 1;
+
+  while (end < points.length - 1 && !points[end].properties.pom) {
+    end++;
+  }
+
+  const preppedWinds = prepWind(wind);
+  const DEG = Math.PI / 180;
+
+  // Accumulated shift (east/north, feet) between the original and the
+  // rebuilt leg; every point from the current one back gets moved by it.
+  let shiftE = 0;
+  let shiftN = 0;
+  const shifts: Array<[number, number]> = [];
+
+  for (let i = first + 1; i <= end; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    const dt = (a.properties.time - b.properties.time) / 1000;
+    const lenFt = turf.distance(a, b, { units: 'feet' });
+
+    if (dt > 0 && lenFt > 1e-9) {
+      // Segment displacement, backwards in time (target → exit).
+      const brg = turf.bearing(a, b) * DEG;
+      const dE = lenFt * Math.sin(brg);
+      const dN = lenFt * Math.cos(brg);
+
+      // Forward air velocity and its unit direction u; n is u rotated +90.
+      const airspeed = lenFt / dt;
+      const uE = -dE / lenFt;
+      const uN = -dN / lenFt;
+      const nE = uN;
+      const nN = -uE;
+
+      // Same wind sample addWind uses for this segment. direction is FROM,
+      // so the wind velocity points the opposite way.
+      const w = getWindAt(preppedWinds, a.properties.alt, interpolate);
+      const wFps = w.speedKts * ktsToFps;
+      const wE = -wFps * Math.sin(w.direction * DEG);
+      const wN = -wFps * Math.cos(w.direction * DEG);
+
+      const cross = wE * nE + wN * nN;
+      const s = Math.max(-1, Math.min(1, -cross / airspeed));
+      const c = Math.sqrt(1 - s * s);
+
+      // New forward air vector (same airspeed, crabbed), back to a
+      // backwards-in-time displacement.
+      const newDE = -(airspeed * (c * uE + s * nE)) * dt;
+      const newDN = -(airspeed * (c * uN + s * nN)) * dt;
+
+      shiftE += newDE - dE;
+      shiftN += newDN - dN;
+    }
+
+    shifts[i] = [shiftE, shiftN];
+  }
+
+  const shifted = (p: FlightPoint, e: number, n: number): FlightPoint => {
+    const d = Math.hypot(e, n);
+
+    if (d < 1e-9) {
+      return turf.clone(p) as FlightPoint;
+    }
+
+    return turf.transformTranslate(p, d, normalizeBearing(Math.atan2(e, n) / DEG), {
+      units: 'feet'
+    }) as FlightPoint;
+  };
+
+  return points.map((p, i) => {
+    if (i <= first) {
+      return p;
+    }
+
+    const [e, n] = i <= end ? shifts[i] : [shiftE, shiftN];
+
+    return shifted(p, e, n);
+  });
+}
+
+/**
  * Reposition manoeuvre and pattern paths to the target location and heading.
  * Returns a merged FlightPath with phase information.
  */

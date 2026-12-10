@@ -359,6 +359,12 @@ export interface FlightPathsLayerProps {
   highlightCorrespondingPoints: boolean;
   showCrabArrow: boolean;
   /**
+   * The still-air path at the headings actually flown, when that differs
+   * from the drawn pre-wind path (a crabbed final). Leg headings, crab
+   * arrows and drift are measured against it. Defaults to `pathA`.
+   */
+  pathFlown?: FlightPath;
+  /**
    * Whether point tooltips exist at all (the `pointTooltips` feature —
    * nerd mode). Off, nothing on the path is hoverable: pattern points
    * used to be hoverable regardless of `showPomTooltips`, which is the
@@ -376,6 +382,7 @@ export default function FlightPathsLayer({
   showPomTooltips,
   highlightCorrespondingPoints,
   showCrabArrow,
+  pathFlown,
   enableTooltips = false
 }: FlightPathsLayerProps) {
   const { formatAltitude, altitudeLabel, formatWindSpeed, windSpeedLabel } = useUnits();
@@ -385,6 +392,10 @@ export default function FlightPathsLayer({
   // Convert FlightPath to LatLng[] for the map (memoized to avoid recalculation)
   const pathALatLngs = useMemo(() => pathToLatLngs(pathA), [pathA]);
   const pathBLatLngs = useMemo(() => pathToLatLngs(pathB), [pathB]);
+  const flownLatLngs = useMemo(
+    () => (pathFlown && pathFlown !== pathA ? pathToLatLngs(pathFlown) : pathALatLngs),
+    [pathFlown, pathA, pathALatLngs]
+  );
 
   // Find the manoeuvre initiation time (the point where manoeuvre begins, which has the LOWEST time among manoeuvre points)
   const manoeuvreInitTime = useMemo(() => {
@@ -395,8 +406,8 @@ export default function FlightPathsLayer({
 
   // Calculate path statistics for tooltips (wind-adjusted)
   const pathStats = useMemo(
-    () => calculatePathStats(pathALatLngs, pathBLatLngs),
-    [pathALatLngs, pathBLatLngs]
+    () => calculatePathStats(flownLatLngs, pathBLatLngs),
+    [flownLatLngs, pathBLatLngs]
   );
 
   // Calculate pre-wind path statistics (uses pathB for POM detection, pathA for values)

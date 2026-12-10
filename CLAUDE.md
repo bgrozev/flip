@@ -543,7 +543,7 @@ user can force a mode-overridden setting back to the global default.
 
 | File | Purpose |
 |------|---------|
-| `core/geometry.ts` | `translate()`, `reposition()`, `addWind()`, `averageWind()`, `straightenLegs()`, `mirror()` |
+| `core/geometry.ts` | `translate()`, `reposition()`, `alignFinal()` (crab final into crosswind), `addWind()`, `averageWind()`, `straightenLegs()`, `mirror()` |
 | `core/pattern.ts` | `makePatternByType()` — landing pattern from parameters |
 | `core/manoeuvre.ts` | `solveManoeuvre()` + `createManoeuvrePath()` (the turn), `describeManoeuvrePath()` (measure one back), initiation-altitude scaling |
 | `core/wind.ts` | `WindProfile` data + pure helpers (`getWindAt`, vector interpolation, Beaufort, row provenance, `sampleWindBands` for the shared by-altitude summary, `forecastHourOffset`) |
