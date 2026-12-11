@@ -1137,6 +1137,7 @@ function DashboardContent() {
       pathA={paths.ideal}
       pathB={paths.display}
       pathFlown={paths.flown}
+      hideManoeuvreShape={manoeuvreConfig.type === 'parameters' && !modeSettings.showTurnShape}
       settings={modeSettings}
       pointTooltips={hasFeature(mode, 'pointTooltips')}
       layers={mode.mapLayers}

@@ -365,6 +365,13 @@ export interface FlightPathsLayerProps {
    */
   pathFlown?: FlightPath;
   /**
+   * Leave out the turn's shape: no manoeuvre lines, and only its two POMs
+   * (initiation and landing) as points. For parametric turns, whose drawn
+   * curve is an illustration that read as a real ground track; the turn
+   * hint layer says what the numbers mean instead.
+   */
+  hideManoeuvreShape?: boolean;
+  /**
    * Whether point tooltips exist at all (the `pointTooltips` feature —
    * nerd mode). Off, nothing on the path is hoverable: pattern points
    * used to be hoverable regardless of `showPomTooltips`, which is the
@@ -383,6 +390,7 @@ export default function FlightPathsLayer({
   highlightCorrespondingPoints,
   showCrabArrow,
   pathFlown,
+  hideManoeuvreShape = false,
   enableTooltips = false
 }: FlightPathsLayerProps) {
   const { formatAltitude, altitudeLabel, formatWindSpeed, windSpeedLabel } = useUnits();
@@ -420,9 +428,13 @@ export default function FlightPathsLayer({
   const turnsA = useMemo(() => manoeuvreTurnByIndex(pathALatLngs), [pathALatLngs]);
   const turnsB = useMemo(() => manoeuvreTurnByIndex(pathBLatLngs), [pathBLatLngs]);
 
+  // A point that only exists to trace the turn's (illustrative) shape.
+  const isShapePoint = (p: PointData) =>
+    hideManoeuvreShape && p.phase === 'manoeuvre' && !p.pom;
+
   return (
     <>
-      {showPreWind && (
+      {showPreWind && !hideManoeuvreShape && (
         <MapPolyline
           path={pathALatLngs.filter(p => p.phase === 'manoeuvre')}
           color={PATH_COLORS.preWind}
@@ -440,13 +452,15 @@ export default function FlightPathsLayer({
           dotted
         />
       )}
-      <MapPolyline
-        path={pathBLatLngs.filter(p => p.phase === 'manoeuvre')}
-        color={PATH_COLORS.manoeuvre}
-        opacity={0.8}
-        weight={2}
-        zIndex={1}
-      />
+      {!hideManoeuvreShape && (
+        <MapPolyline
+          path={pathBLatLngs.filter(p => p.phase === 'manoeuvre')}
+          color={PATH_COLORS.manoeuvre}
+          opacity={0.8}
+          weight={2}
+          zIndex={1}
+        />
+      )}
       <MapPolyline
         path={pathBLatLngs.filter(p => p.phase === 'pattern')}
         color={PATH_COLORS.pattern}
@@ -456,7 +470,7 @@ export default function FlightPathsLayer({
       />
 
       {/* Pre-wind path - all points are interactive */}
-      {showPreWind && pathALatLngs.map((point, i) => (
+      {showPreWind && pathALatLngs.map((point, i) => !isShapePoint(point) && (
         <InteractivePoint
           key={`prewind-${i}`}
           point={point}
@@ -501,7 +515,7 @@ export default function FlightPathsLayer({
         />
       )}
       {/* Wind-adjusted path - all points are interactive when tooltips enabled */}
-      {pathBLatLngs.map((point, i) => (
+      {pathBLatLngs.map((point, i) => !isShapePoint(point) && (
         <InteractivePoint
           key={i}
           point={point}

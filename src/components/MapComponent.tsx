@@ -51,6 +51,8 @@ interface MapComponentProps {
   pathB: FlightPath;
   /** Still-air path at the headings flown (crab angles); defaults to pathA. */
   pathFlown?: FlightPath;
+  /** Leave out the turn's illustrative shape (see FlightPathsLayer). */
+  hideManoeuvreShape?: boolean;
   settings: Settings;
   /** Point hover tooltips exist at all (nerd mode's `pointTooltips`). */
   pointTooltips?: boolean;
@@ -118,6 +120,7 @@ function MapComponent({
   pathA,
   pathB,
   pathFlown,
+  hideManoeuvreShape = false,
   settings,
   pointTooltips = false,
   courses = [],
@@ -160,6 +163,7 @@ function MapComponent({
           pathA={pathA}
           pathB={pathB}
           pathFlown={pathFlown}
+          hideManoeuvreShape={hideManoeuvreShape}
           showPreWind={showPreWind}
           showPoms={showPoms}
           showPomAltitudes={showPomAltitudes}
@@ -185,6 +189,8 @@ function MapComponent({
           idealPath={pathA}
           showTurnHint={settings.showManoeuvreHint}
           showFinalApproachLine={settings.showFinalApproachLine}
+          showTurnLink={hideManoeuvreShape}
+          showPreWind={showPreWind}
         />
       )}
 

@@ -102,10 +102,10 @@ export const DEFAULT_PATTERN_PARAMS: PatternParams = {
 // detail the user has to go looking for.
 export const DEFAULT_MANOEUVRE_PARAMS: ManoeuvreParams = {
   turnDirection: 'left',
-  rotationDeg: 90,
+  rotationDeg: 270,
   altitudeFt: 900,
   depthFt: 300,
-  offsetFt: 150,
+  offsetFt: -300,
   duration: 8
 };
 
@@ -157,6 +157,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showMapLabels: false,
   showManoeuvreHint: true,
   showFinalApproachLine: true,
+  showTurnShape: false,
   interpolateWind: true,
   correctPatternHeading: true,
   straightenLegs: true,
@@ -539,6 +540,7 @@ export function migrateSettings(raw: unknown): Settings {
     showMapLabels: booleanOr(r.showMapLabels, d.showMapLabels),
     showManoeuvreHint: booleanOr(r.showManoeuvreHint, d.showManoeuvreHint),
     showFinalApproachLine: booleanOr(r.showFinalApproachLine, d.showFinalApproachLine),
+    showTurnShape: booleanOr(r.showTurnShape, d.showTurnShape),
     interpolateWind: booleanOr(r.interpolateWind, d.interpolateWind),
     correctPatternHeading: booleanOr(r.correctPatternHeading, d.correctPatternHeading),
     straightenLegs: booleanOr(r.straightenLegs, d.straightenLegs),

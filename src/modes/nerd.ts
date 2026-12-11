@@ -49,6 +49,7 @@ export const NERD_SETTING_KEYS: readonly (keyof Settings)[] = [
   'highlightCorrespondingPoints',
   'correctPatternHeading',
   'straightenLegs',
+  'showTurnShape',
   'interpolateWind',
   'useDzGroundWind',
   'mapProvider'

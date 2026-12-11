@@ -106,6 +106,13 @@ const settingsGroups: SettingsGroup[] = [
         key: 'showFinalApproachLine',
         label: 'Show final approach line',
         tooltip: 'Draw the line you land along, through the target. Depth and offset are measured against it.'
+      },
+      {
+        key: 'showTurnShape',
+        label: 'Draw turn shape',
+        tooltip:
+          'Draw an illustrative curve for a turn set up from numbers. It is not a ground track: the numbers fix where the turn starts and how far it goes, not its shape.',
+        nerd: true
       }
     ]
   },

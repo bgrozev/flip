@@ -14,6 +14,7 @@ import { FlightPath, FlightPoint, LatLng, ManoeuvreParams, Target } from '../typ
 import { addWind, destinationPoint, reposition } from './geometry';
 import { metersToFeet } from './units';
 import { createWindProfile, createWindRow } from './wind';
+import { DEFAULT_MANOEUVRE_PARAMS } from './model';
 
 // Helper to create a turf point with properties
 function createPoint(lng: number, lat: number, props: Partial<FlightPoint['properties']> = {}): FlightPoint {
@@ -714,5 +715,17 @@ describe('mirrorManoeuvre', () => {
 
     expect(mirrorManoeuvre(empty)).toBe(empty);
     expect(mirrorManoeuvre({ type: 'parameters' })).toEqual({ type: 'parameters' });
+  });
+});
+
+describe('default turn', () => {
+  it('is a 270 at 900 ft, 8 s, depth 300 ft, offset -300 ft', () => {
+    expect(DEFAULT_MANOEUVRE_PARAMS).toMatchObject({
+      rotationDeg: 270, altitudeFt: 900, duration: 8, depthFt: 300, offsetFt: -300
+    });
+  });
+
+  it('can be drawn as set', () => {
+    expect(solveManoeuvre(DEFAULT_MANOEUVRE_PARAMS).reaches).toBe(true);
   });
 });

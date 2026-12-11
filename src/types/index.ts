@@ -163,6 +163,12 @@ export interface Settings {
    * measured against, and it is worth seeing on its own.
    */
   showFinalApproachLine: boolean;
+  /**
+   * Draw the illustrative curve of a parametric turn. Off by default: the
+   * numbers fix where the turn starts and how far it goes, not its shape,
+   * and a drawn curve read as a real ground track.
+   */
+  showTurnShape: boolean;
   interpolateWind: boolean;
   correctPatternHeading: boolean;
   straightenLegs: boolean;

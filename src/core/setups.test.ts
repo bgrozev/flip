@@ -219,7 +219,7 @@ describe('describeSetup', () => {
       direction: 0
     };
 
-    expect(describeSetup(siteBound, { course })).toEqual(['SAW 75', '90 L', 'Zone Accuracy']);
+    expect(describeSetup(siteBound, { course })).toEqual(['SAW 75', '270 L', 'Zone Accuracy']);
   });
 
   // Under "At <place>" the heading already says it; under "Other dropzones"
@@ -227,8 +227,8 @@ describe('describeSetup', () => {
   // has to carry it.
   it('names the dropzone when asked, first', () => {
     expect(describeSetup(siteBound, { place: 'Skydive City (ZHills)' }))
-      .toEqual(['Skydive City (ZHills)', 'SAW 75', '90 L']);
-    expect(describeSetup(siteBound)).toEqual(['SAW 75', '90 L']);
+      .toEqual(['Skydive City (ZHills)', 'SAW 75', '270 L']);
+    expect(describeSetup(siteBound)).toEqual(['SAW 75', '270 L']);
   });
 
   it('shortens the course label on request', () => {
@@ -242,13 +242,13 @@ describe('describeSetup', () => {
     };
 
     expect(describeSetup(siteBound, { course, shortCourse: true }))
-      .toEqual(['SAW 75', '90 L', 'ZoneAcc']);
+      .toEqual(['SAW 75', '270 L', 'ZoneAcc']);
   });
 
   it('names the mode only when it is not the one you are in', () => {
-    expect(describeSetup(siteBound, { activeModeId: 'swoop' })).toEqual(['SAW 75', '90 L']);
+    expect(describeSetup(siteBound, { activeModeId: 'swoop' })).toEqual(['SAW 75', '270 L']);
     expect(describeSetup(siteBound, { activeModeId: 'pattern' }))
-      .toEqual(['swoop', 'SAW 75', '90 L']);
+      .toEqual(['swoop', 'SAW 75', '270 L']);
   });
 
   it('has no turn to name in flocking', () => {
