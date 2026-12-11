@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { AppStateProvider } from '../../hooks/useAppState';
 import { FlightPath } from '../../types';
+import { MapViewContext } from '../MapAdapter';
 
 import FlightPathsLayer from './FlightPathsLayer';
 
@@ -48,24 +49,26 @@ const path = [
   point(28.210, 700, true, 'pattern')
 ] as unknown as FlightPath;
 
-function renderLayer(hideManoeuvreShape: boolean) {
+function renderLayer(hideManoeuvreShape: boolean, zoom = 18) {
   circles.length = 0;
   lines.length = 0;
 
   render(
     <AppStateProvider>
-      <FlightPathsLayer
-        pathA={path}
-        pathB={path}
-        showPreWind
-        showPoms
-        showPomAltitudes={false}
-        showPomTooltips
-        highlightCorrespondingPoints={false}
-        showCrabArrow={false}
-        enableTooltips
-        hideManoeuvreShape={hideManoeuvreShape}
-      />
+      <MapViewContext.Provider value={{ zoom }}>
+        <FlightPathsLayer
+          pathA={path}
+          pathB={path}
+          showPreWind
+          showPoms
+          showPomAltitudes={false}
+          showPomTooltips
+          highlightCorrespondingPoints={false}
+          showCrabArrow={false}
+          enableTooltips
+          hideManoeuvreShape={hideManoeuvreShape}
+        />
+      </MapViewContext.Provider>
     </AppStateProvider>
   );
 }
@@ -92,5 +95,23 @@ describe('FlightPathsLayer turn shape', () => {
     expect(at(28.201)).toBe(0);
     expect(at(28.200)).toBeGreaterThan(0);
     expect(at(28.202)).toBeGreaterThan(0);
+  });
+});
+
+describe('FlightPathsLayer marker size', () => {
+  // The visible POM marker is the one with a fill colour.
+  const markerRadius = () =>
+    circles.find(c => c.fillColor && (c.fillOpacity as number) > 0)!.radius as number;
+
+  it('keeps the markers the same size on screen at any zoom', () => {
+    renderLayer(false, 16);
+    const out = markerRadius();
+
+    renderLayer(false, 20);
+    const inn = markerRadius();
+
+    // Four zoom levels in: the ground radius shrinks 16x, so the screen
+    // radius is unchanged.
+    expect(out / inn).toBeCloseTo(16, 5);
   });
 });

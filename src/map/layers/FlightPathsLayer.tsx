@@ -6,7 +6,7 @@
 import React, { useMemo, useState } from 'react';
 
 import { pathToLatLngs } from '../../core/coords';
-import { destinationPoint } from '../../core/geometry';
+import { destinationPoint, metersPerPixel } from '../../core/geometry';
 import { formatDegrees } from '../../core/units';
 import { useUnits } from '../../hooks';
 import { FlightPath, LatLng } from '../../types';
@@ -21,7 +21,7 @@ import {
   PathStats,
   PointData
 } from '../../core/pathStats';
-import { MapCircle, MapCircleStyle, MapOverlay, MapPolyline } from '..';
+import { MapCircle, MapCircleStyle, MapOverlay, MapPolyline, useMapZoom } from '..';
 
 import { mapLabel } from './labelStyles';
 import { DirectionArrow, formatDistance, SECTION_STYLE, TOOLTIP_SECONDARY_STYLE, TOOLTIP_STYLE } from './tooltip';
@@ -242,15 +242,15 @@ const HIGHLIGHT_STYLE: MapCircleStyle = {
   strokeColor: '#FFFFFF',
   strokeOpacity: 1,
   strokeWeight: 2,
-  radius: 3,
+  radius: 0, // set per zoom from HIGHLIGHT_RADIUS_PX
   zIndex: 50,
   clickable: false
 };
 
-// Base circle style for POM markers (radius in meters)
+// Base circle style for POM markers (radius set per zoom from POM_RADIUS_PX)
 const POM_STYLE: Record<'manoeuvre' | 'pattern', MapCircleStyle> = {
   manoeuvre: {
-    radius: 3,
+    radius: 0,
     strokeOpacity: 1,
     strokeWeight: 1,
     fillOpacity: 1,
@@ -260,7 +260,7 @@ const POM_STYLE: Record<'manoeuvre' | 'pattern', MapCircleStyle> = {
     strokeColor: PATH_COLORS.markerStroke
   },
   pattern: {
-    radius: 3,
+    radius: 0,
     strokeOpacity: 1,
     strokeWeight: 1,
     fillOpacity: 1,
@@ -271,15 +271,29 @@ const POM_STYLE: Record<'manoeuvre' | 'pattern', MapCircleStyle> = {
   }
 };
 
-// Larger radius for easier hovering (in meters)
-const HOVER_RADIUS = 15;
-const HOVER_RADIUS_POM_ONLY = 30;
+/**
+ * Marker sizes in SCREEN pixels. A map circle's radius is in metres, so
+ * these are converted at the current zoom: the markers stay the same size
+ * on screen, like the drag handles, instead of ballooning as you zoom in.
+ */
+const POM_RADIUS_PX = 5;
+const HIGHLIGHT_RADIUS_PX = 5;
+// Larger radius for easier hovering
+const HOVER_RADIUS_PX = 10;
+const HOVER_RADIUS_POM_ONLY_PX = 16;
+
+/** Metres covering `px` screen pixels at this point and zoom. */
+export function pxToMeters(px: number, lat: number, zoom: number): number {
+  return px * metersPerPixel(lat, zoom);
+}
 
 function InteractivePoint({ point, pointIndex, path, manoeuvreInitTime, pathStats, style, showTooltip, enableTooltips, showDrift, showCrabArrow, isHovered, onHover, onHoverEnd, formatAltitude, altitudeLabel, formatWindSpeed, windSpeedLabel, turnDeg }: InteractivePointProps) {
   // Without the tooltip feature nothing is hoverable. With it, POMs always
   // are and non-POMs respect the showTooltip setting.
   const isPom = Boolean(point.pom);
   const enableHover = enableTooltips && (isPom || showTooltip);
+  const zoom = useMapZoom();
+  const meters = (px: number) => pxToMeters(px, point.lat, zoom);
 
   // Drift angle arrow: shown on leg POMs when drift angle > 10°
   const segStats = isPom ? getPointSegmentStats(pointIndex, pathStats) : null;
@@ -293,6 +307,7 @@ function InteractivePoint({ point, pointIndex, path, manoeuvreInitTime, pathStat
       <MapCircle
         center={point}
         {...style}
+        radius={meters(POM_RADIUS_PX)}
       />
       {/* Drift angle heading arrow (40m shaft + arrowhead barbs) */}
       {renderCrabArrow && (() => {
@@ -311,7 +326,7 @@ function InteractivePoint({ point, pointIndex, path, manoeuvreInitTime, pathStat
       {enableHover && (
         <MapCircle
           center={point}
-          radius={showTooltip ? HOVER_RADIUS : HOVER_RADIUS_POM_ONLY}
+          radius={meters(showTooltip ? HOVER_RADIUS_PX : HOVER_RADIUS_POM_ONLY_PX)}
           fillOpacity={0}
           strokeOpacity={0}
           clickable
@@ -324,6 +339,7 @@ function InteractivePoint({ point, pointIndex, path, manoeuvreInitTime, pathStat
         <MapCircle
           center={point}
           {...HIGHLIGHT_STYLE}
+          radius={meters(HIGHLIGHT_RADIUS_PX)}
         />
       )}
       {enableHover && isHovered && (
@@ -394,6 +410,7 @@ export default function FlightPathsLayer({
   enableTooltips = false
 }: FlightPathsLayerProps) {
   const { formatAltitude, altitudeLabel, formatWindSpeed, windSpeedLabel } = useUnits();
+  const zoom = useMapZoom();
   const [hoveredPointIndex, setHoveredPointIndex] = useState<number | null>(null);
   const [hoveredPreWindIndex, setHoveredPreWindIndex] = useState<number | null>(null);
 
@@ -505,6 +522,7 @@ export default function FlightPathsLayer({
         <MapCircle
           center={pathALatLngs[hoveredPointIndex]}
           {...HIGHLIGHT_STYLE}
+          radius={pxToMeters(HIGHLIGHT_RADIUS_PX, pathALatLngs[hoveredPointIndex].lat, zoom)}
         />
       )}
       {/* Highlight for corresponding wind-adjusted point when hovering on pre-wind path */}
@@ -512,6 +530,7 @@ export default function FlightPathsLayer({
         <MapCircle
           center={pathBLatLngs[hoveredPreWindIndex]}
           {...HIGHLIGHT_STYLE}
+          radius={pxToMeters(HIGHLIGHT_RADIUS_PX, pathBLatLngs[hoveredPreWindIndex].lat, zoom)}
         />
       )}
       {/* Wind-adjusted path - all points are interactive when tooltips enabled */}
